@@ -250,10 +250,13 @@ lifetime is provider-dependent, and it is the most common place the connection
 The practical takeaway: for any new MCP server, check its token lifetime and
 whether it issues refresh tokens, then configure `offline_access` + refresh URL
 accordingly. Don't assume a working first call means the connection is durable.
-**Not all providers behave the same:** Foundry will *use* a refresh token when one
-exists, but each provider decides whether it *issues* one, and its own rotation,
-expiry, and re-consent policies still apply — so a result verified for one provider
-does not guarantee the same for another.
+**Not all providers behave the same:** a GitHub App test verified silent refresh,
+but a separate short-lived-token provider test returned `401` after expiry despite
+an unchanged connection and refresh configuration
+([microsoft-foundry/new-foundry-portal#134](https://github.com/microsoft-foundry/new-foundry-portal/issues/134)).
+Treat refresh behavior as something to test with the target provider; its token
+issuance, rotation, expiry, and re-consent policies — and current Foundry service
+behavior — can all affect the result.
 
 ## Gotchas
 
