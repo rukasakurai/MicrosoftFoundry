@@ -77,8 +77,26 @@ The Microsoft AI ecosystem evolves rapidly, and terminology can be confusing. Th
 | **Azure AI Foundry (Hub)** | `Microsoft.MachineLearningServices/workspaces` (kind: `Hub`) |
 | **Azure AI Foundry (Project)** | `Microsoft.MachineLearningServices/workspaces` (kind: `Project`) |
 | **Azure Machine Learning** | `Microsoft.MachineLearningServices/workspaces` (kind: `Default`) |
-| **Microsoft Agent SDK (.NET)** | NuGet: `Microsoft.Agents.AI.*` |
+| **Microsoft Agent Framework (.NET)** | NuGet: `Microsoft.Agents.AI.*`; application-side agent orchestration with Foundry integrations |
+| **Microsoft 365 Agents SDK** | Optional application-side channel, activity, and conversation-state framework; not a Foundry ARM resource |
+| **Microsoft Agent 365 SDK** | Optional application-side integration for Entra-backed agent identity, governed Work IQ MCP tools, and notifications; not a Foundry ARM resource |
 | **Foundry IQ (knowledge base / RAG)** | Azure AI Search agentic retrieval (`Microsoft.Search`), data-plane; reached from Foundry via a connection |
+
+### SDK Boundaries
+
+These similarly named SDKs occupy different layers and can be used together:
+
+- **Microsoft Agent Framework** supplies application-side model invocation, tools, workflows, and agent orchestration. This repository uses its Foundry integration in the optional .NET feedback sample.
+- **Microsoft 365 Agents SDK** supplies channel, activity-protocol, authentication, and conversation-state plumbing. It is optional when a self-hosted application needs channels such as Teams, web chat, or Slack; it is not required to create a Foundry Agent Service record.
+- **Microsoft Agent 365 SDK** adds Entra-backed agent identity, governed Work IQ MCP tools, and notifications to an existing application. It does not create or host the application or replace its framework, and it is not a baseline dependency. Microsoft 365 workload notifications require an agent user account and a tenant enrolled in Frontier preview.
+
+For new application telemetry to Agent 365, use the separate [Microsoft OpenTelemetry Distro](https://learn.microsoft.com/microsoft-agent-365/developer/microsoft-opentelemetry). The legacy Agent 365 Observability SDK packages are deprecated.
+
+**Foundry integration without the SDK.** Foundry [syncs published `prompt agent` and `hosted agent` records](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration) to the Agent 365 registry. [Foundry activity collection defaults to on](https://learn.microsoft.com/azure/foundry/agents/how-to/configure-agent-365-data-collection#default-state) in licensed tenants where an admin has enabled Agent 365 and accepted its terms. This repository's Bicep does not set `a365LoggingEnabled` to opt out. The `enableObservability` parameter controls the Application Insights integration, not Agent 365 data collection.
+
+Organization-wide inventory, lifecycle controls, data protection, and threat detection are Microsoft Agent 365 platform capabilities delivered through the Microsoft 365 admin center, Microsoft Entra, Microsoft Purview, and Microsoft Defender. Installing the SDK alone does not enable them.
+
+References: [Microsoft Agent 365 SDK overview](https://learn.microsoft.com/microsoft-agent-365/developer/agent-365-sdk), [Microsoft Agent 365 overview](https://learn.microsoft.com/microsoft-agent-365/overview), and [Microsoft 365 Agents SDK overview](https://learn.microsoft.com/microsoft-365/agents-sdk/agents-sdk-overview).
 
 ### Agent Terminology
 
