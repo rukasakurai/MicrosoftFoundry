@@ -23,9 +23,9 @@
 > Search REST API / SDK / portal — not ARM/Bicep and not the `CognitiveServices` provider.
 > Foundry reaches them through a **connection**. This repo treats the **Foundry IQ**
 > path (the managed knowledge base) as in scope and the plain `azure_ai_search` tool as
-> out of scope (see the last section); **how far** it provisions the Foundry IQ
-> substrate — e.g. a Foundry→AI Search connection — is still open
-> ([#31](https://github.com/rukasakurai/MicrosoftFoundry/issues/31)). See the
+> out of scope. With `ENABLE_FOUNDRY_IQ=true`, Bicep provisions the Search service,
+> role assignments, and `RemoteTool` connection. The POSIX `postprovision` hook
+> creates the knowledge source and knowledge base. See the
 > [Technology Reference](../AGENTS.md#technology-reference).
 
 ## Per-user data governance is not GA (verified 2026-07-07)
@@ -101,3 +101,7 @@ context — these are observations specific to the `CognitiveServices` form):
 
 
 Both are preview-era observations and may change; re-verify against the live docs.
+
+## Documentation Test History
+
+- 2026-12-17: PASS (provisioning scope). Checked the opt-in setting, Bicep resources, and POSIX hook against the repository. No Azure deployment was run.

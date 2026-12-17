@@ -31,7 +31,7 @@ This repository provides **Infrastructure-as-Code (IaC) for Microsoft Foundry**,
 
 - **No secrets or identifiers**: All Azure/cloud credentials must be configured per deployment environment
 - **OIDC for CI/CD**: Use OpenID Connect for GitHub Actions authentication (when configured)
-- **Public network access**: Default to enabled for development; can be restricted per environment
+- **Public network access**: Default to enabled for development; the Bicep template has no per-environment override
 - **Managed identities**: Use system-assigned managed identities for Azure resources
 
 ### Development & Deployment
@@ -40,7 +40,7 @@ This repository provides **Infrastructure-as-Code (IaC) for Microsoft Foundry**,
 - **No license file**: License choice is deferred to repository owner
 - **Minimal CI/CD**: CI/CD patterns should be added as needed for the project
 - **E2E testing before merge**: Changes must be validated end-to-end (from a clean `azd up` through the affected flow) before merging to `main`. How much testing — including whether to run wider regression — is a per-PR judgment call. The repository owner may override this requirement when necessary; the override should be visible (e.g., noted in the PR). Fully-automated CI E2E is a non-goal for now; a human-attested check with an easy owner override is preferred. For the runnable procedure and the map of testable surfaces, see the [`e2e-foundry-baseline`](.github/skills/e2e-foundry-baseline/SKILL.md) skill.
-- **Region flexibility**: Support deployment to any Azure region with AI Services availability
+- **Region flexibility**: Support deployment to Azure regions with the required services, model version, deployment type, and quota
 - **SKU parameterization**: Allow customization of service tiers through parameters
 
 ## Agent Roles & Responsibilities
@@ -112,15 +112,15 @@ Writing and naming rules:
 
 Technical boundaries:
 
-- Foundry Agent Service stores `prompt agent`, `hosted agent`, and `external agent` as project-scoped data-plane records. In that API, the record contains a `definition` object whose `kind` field identifies the classification.
+- Foundry Agent Service stores `prompt agent`, `hosted agent`, and `external agent` as project-scoped data-plane records. Read `definition.kind` on a version or `versions.latest.definition.kind` on the parent record.
 - This data-plane `definition.kind` is not an ARM resource type or ARM `kind`.
 
 Classifications:
 
 - **`prompt agent` — Foundry Agent Service.** Defined through model, instructions, and tools; Agent Service runs the managed runtime. Its data-plane definition uses `"kind": "prompt"`.
 - **`hosted agent` — Foundry Agent Service.** Application code is supplied as a container image or source archive; Agent Service manages its compute and endpoint. Its data-plane definition uses `"kind": "hosted"`.
-- **Control Plane `custom agent` — Foundry Control Plane.** A separately hosted runtime exposes a reachable endpoint that is registered with Control Plane. Azure API Management proxies client requests to that endpoint. It has no Agent Service `definition.kind`; Control Plane inventory identifies its source as `FoundryCustom`.
-- **Agent Service `external agent` — Foundry Agent Service, preview.** A separately hosted runtime is registered through metadata and an `otel_agent_id` for tracing and evaluation. Foundry does not host, proxy, or invoke it. Its data-plane definition uses `"kind": "external"`.
+- **Control Plane `custom agent` — Foundry Control Plane.** New registrations are closed; deprecation is scheduled for May 7, 2027. For existing registrations, Azure API Management proxies client requests to the separately hosted runtime. The registration has no Agent Service `definition.kind`.
+- **Agent Service `external agent` — Foundry Agent Service.** Registration for tracing and evaluation is generally available. Foundry stores only metadata and does not host, proxy, or invoke the runtime. The optional `otel_agent_id` defaults to the agent name. The data-plane definition uses `"kind": "external"`.
 - **`AI Red Teaming Agent` — Foundry evaluation capability.** This Foundry-managed service generates adversarial test items and runs the evaluation workflow. It has no Agent Service `definition.kind`; its artifacts use project data-plane evaluation endpoints such as `/openai/evals`.
 - **Application using Foundry APIs — not a Foundry classification.** Application code may call model inference or the Responses API without creating an Agent Service record. It therefore has no `definition.kind`.
 
@@ -156,5 +156,5 @@ Reference: [Foundry data security and compliance](https://learn.microsoft.com/az
 - **Microsoft Foundry** (this repository): Uses `Microsoft.CognitiveServices` ARM resource provider with `AIServices` kind. Focused on AI agents and cognitive services.
 - **Azure AI Foundry**: Uses `Microsoft.MachineLearningServices` ARM resource provider with Hub/Project architecture (kind: `Hub` or `Project`).
 - **Azure Machine Learning**: Uses `Microsoft.MachineLearningServices` ARM resource provider with kind: `Default`. Traditional ML workspace for model training and MLOps.
-- These are **separate products** with different ARM providers, resource kinds, APIs, and deployment patterns despite similar branding.
-- **Foundry IQ / RAG**: Perceived as a Foundry feature (the portal **Knowledge** tab), but a knowledge base and its knowledge sources are **Azure AI Search data-plane objects** (`Microsoft.Search`), created via the AI Search REST API / SDK / portal — **not** ARM/Bicep and **not** the `CognitiveServices` provider. Foundry reaches them through a **connection**, the same architectural shape as connecting to Storage, Cosmos, or a third-party system. Agentic retrieval is GA in the AI Search `2026-04-01` REST API; the Foundry and Azure portal surfaces are preview. This repo treats Foundry IQ as the in-scope RAG path (not the plain `azure_ai_search` tool); how far it provisions the substrate (e.g. a Foundry→AI Search connection) is still open (#31).
+- Hubs, hub-based projects, and standard Azure Machine Learning workspaces share the ARM resource type `Microsoft.MachineLearningServices/workspaces` but differ in `kind`.
+- **Foundry IQ / RAG**: Perceived as a Foundry feature (the portal **Knowledge** tab), but a knowledge base and its knowledge sources are **Azure AI Search data-plane objects** (`Microsoft.Search`), created via the AI Search REST API / SDK / portal — **not** ARM/Bicep and **not** the `CognitiveServices` provider. Foundry reaches them through a **connection**, the same architectural shape as connecting to Storage, Cosmos, or a third-party system. Agentic retrieval is GA in the AI Search `2026-04-01` REST API; the Foundry and Azure portal surfaces are preview. This repo treats Foundry IQ as the in-scope RAG path (not the plain `azure_ai_search` tool); [automated setup](docs/foundry-iq.md) is opt-in (`ENABLE_FOUNDRY_IQ=true`).
